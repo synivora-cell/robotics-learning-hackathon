@@ -1,0 +1,20 @@
+[Unit]
+Description=AxisLab Robotics Learning API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=axislab
+Group=axislab
+WorkingDirectory=/opt/axislab
+Environment=PYTHONUNBUFFERED=1
+Environment=AXISLAB_DB_PATH=/opt/axislab/data/axislab.db
+ExecStart=/opt/axislab/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

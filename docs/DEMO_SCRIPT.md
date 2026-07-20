@@ -7,7 +7,8 @@ without connecting `theta` and `d` to physical motion.
 
 ## 0:25–0:55 — Agent Society
 
-Submit: “Create a robot with three revolute joints and one prismatic joint.”
+Submit: “Create a standard-DH serial robot with one prismatic joint followed by
+one revolute joint, and explain how each affects the end-effector pose.”
 Expand the trace and identify the Pedagogy, Environment, and deterministic
 Verification roles. Point out provider, latency, attempts, and approval status.
 
@@ -22,12 +23,14 @@ Complete the second prediction and manipulation.
 Submit an explanation. Show evidence-based feedback and play the browser formula
 recap. Briefly mention idempotent events and SQLite persistence.
 
-## 2:25–2:50 — Safety and resilience
+## 2:25–2:48 — Safety, resilience, and measured value
 
 Explain deterministic rejection, one structured revision, safe fallback, and
-the rule that model-generated code is never executed.
+the rule that model-generated code is never executed. Briefly show the README
+baseline table: 0/4 valid direct single-agent packages versus 4/4 verified
+Agent Society packages in the recorded fixed-case run.
 
-## 2:50–3:00 — Deployment
+## 2:48–3:00 — Deployment
 
 Show the Alibaba Cloud ECS architecture diagram and the public health endpoint.
 

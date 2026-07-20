@@ -32,6 +32,25 @@ lesson.
 - Secret-free Agent traces containing provider, model, latency, attempts,
   token counts, and deterministic issue codes.
 
+## Measured Agent Society advantage
+
+The official Track 3 description asks for a measurable improvement over a
+single-agent baseline. AxisLab includes a reproducible four-case comparison using
+the same configured Qwen model. A case succeeds only when the returned ordered R/P
+topology exactly matches the request and the common deterministic verifier approves
+the complete package without fallback.
+
+| System | Successful cases | Median latency |
+|---|---:|---:|
+| One Agent generating the complete package | 0 / 4 | 15.08 s |
+| AxisLab Pedagogy + Environment + Verification society | 4 / 4 | 13.82 s |
+
+The direct baseline returned invalid complete JSON in all four recorded cases. The
+Agent Society returned four exact, verified topologies and was about 8.4% faster at
+the median. This is a small one-run engineering benchmark rather than a statistical
+study. See [`backend/benchmarks/README.md`](backend/benchmarks/README.md) and
+[`docs/AGENT_BASELINE_RESULTS.json`](docs/AGENT_BASELINE_RESULTS.json).
+
 ## Live demo and testing
 
 - Demo: <http://47.238.117.244>

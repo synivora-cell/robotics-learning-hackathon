@@ -1,187 +1,230 @@
 # AxisLab
 
-**Track 3: Agent Society — Global AI Hackathon Series with Qwen Cloud**
+**A verified multi-agent robotics learning environment for Track 3: Agent Society**
 
-English submission materials: [Project description and testing](SUBMISSION.md) ·
+[Live demo](http://47.238.117.244) ·
+[Devpost submission text](SUBMISSION.md) ·
 [Architecture](docs/ARCHITECTURE.md) ·
 [Alibaba Cloud deployment proof](docs/ALIBABA_CLOUD_DEPLOYMENT.md) ·
-[Three-minute demo script](docs/DEMO_SCRIPT.md) · [MIT License](LICENSE)
+[Agent baseline results](docs/AGENT_BASELINE_RESULTS.json) ·
+[Three-minute demo script](docs/DEMO_SCRIPT.md) ·
+[MIT License](LICENSE)
 
-AxisLab is a verified multi-agent robotics learning environment. A Pedagogy
-Agent, Environment Agent, and deterministic Verification Agent collaborate to
-turn natural-language questions into safe interactive standard-DH lessons.
+AxisLab helps university robotics learners connect standard-DH symbols to physical
+motion. A learner asks a natural-language question; specialized Qwen agents turn it
+into a constrained lesson and robot topology; deterministic verification checks every
+package before the browser renders it. The learner then predicts, manipulates, observes,
+and explains motion in a synchronized 3D robot, DH table, and transformation matrices.
 
-AxisLab 是一个面向大学机器人学学习者的 AI 原生交互式学习环境。当前版本已经进入 MVP 阶段三 Agent Society：学生通过预测、操作和解释学习标准 DH，Qwen Agent Society 负责受约束的教学分析与活动配置。
+The public application runs on Alibaba Cloud ECS:
 
-## 当前已经实现
+- **Demo:** <http://47.238.117.244>
+- **Health:** <http://47.238.117.244/health>
+- **API documentation:** <http://47.238.117.244/docs>
+- No account or login is required.
 
-- 基于 Canadarm 1P+4R 拓扑的浏览器三维显示；
-- API 返回经验证的 `sceneSpec`，前端通过场景编译器将其转换为渲染预设的运行时配置；
-- \(d_1\) 与 \(\theta_2\) 的滑块和精确数值输入；
-- 三维模型、DH 表、单节矩阵、总变换矩阵及末端位置同步；
-- 标准 DH 确定性正向运动学；
-- FastAPI + Pydantic 严格 Schema；
-- 活动步骤、参数引用和变量隔离的规则验证；
-- 前端/后端末端位姿一致性验证；
-- 预测 → 操作 → 解释 → 证据反馈学习流程；
-- 前端学习播放器由 `ActivitySpec.steps` 动态驱动，可覆盖 Agent 生成的全部关节变量；
-- DH 表、三维关节与局部矩阵按当前 `parameterId` 联动高亮；
-- JSON 场景工具和 Agent Trace 收纳为可展开的高级信息，不干扰主要学习流程；
-- Interaction Event 幂等提交；
-- 后端不可用时的本地验证活动 fallback；
-- Qwen 驱动的 Pedagogy Agent 和 Environment Agent；
-- Agent 可把自然语言中的 2–8 关节混合 R/P 顺序编译为受约束的自定义标准 DH 串联机器人；
-- 确定性 Verification Agent：白名单、参数隔离、场景一致性和可渲染性检查；
-- Environment 首次被拒后最多一次结构化修正，仍失败或 Provider 异常时回退安全模板；
-- 包含输入/输出、延迟、模型、尝试次数和验证问题码的 Agent Trace；
-- 后端自动化测试及前端 TypeScript、ESLint、生产构建。
+## Why an Agent Society?
 
-当前版本已经部署到 Alibaba Cloud ECS：Nginx 提供 Vite 静态资源并把同源 `/api` 请求转发到仅监听 `127.0.0.1:8000` 的 FastAPI。Lesson、Agent Trace 和 Interaction Event 使用 SQLite 持久化；动态 Manim 仍不属于当前 MVP。
+A single model call must simultaneously reason about pedagogy, produce a complete robot
+schema, wire an activity, and preserve mathematical consistency. AxisLab divides this
+work into explicit roles:
 
-## 项目结构
+1. **Pedagogy Agent** — identifies the learning goal, misconceptions, observations, and
+   success evidence.
+2. **Environment Agent** — selects a reviewed template or proposes only an ordered 2–8
+   joint revolute/prismatic topology.
+3. **Verification Agent** — deterministic trusted code checks schemas, parameter
+   isolation, renderability, activity wiring, and forward kinematics.
+4. **Revision loop** — a rejected environment proposal receives structured issue codes
+   and one correction attempt; another failure activates a verified fallback.
+
+Qwen output is never executed as Python, JavaScript, shell, or rendering code. Trusted
+code compiles the approved topology into controlled standard-DH geometry and activity
+steps.
+
+## Measured single-agent baseline
+
+Track 3 asks teams to show a measurable improvement over a single-agent baseline. The
+repository therefore includes a reproducible comparison using the same configured Qwen
+model and four fixed requests for exact mixed R/P joint orders.
+
+| System | Exact topology + verification success | Median latency |
+|---|---:|---:|
+| Single Agent generating the complete package | 0 / 4 | 15.08 s |
+| AxisLab Agent Society | 4 / 4 | 13.82 s |
+
+In this run, every direct single-agent response failed to produce valid complete JSON,
+while every Agent Society response matched the requested topology and passed the common
+deterministic verifier without fallback. The task-decomposed system was also about 8.4%
+faster at the median despite using two focused Qwen calls. This is a small one-run
+engineering benchmark, not a statistical study; cloud latency and model output can vary.
+
+See the [method and reproduction command](backend/benchmarks/README.md) and the
+[case-level results](docs/AGENT_BASELINE_RESULTS.json).
+
+## Core capabilities
+
+- Qwen-powered Pedagogy and Environment agents with strict structured outputs.
+- Deterministic schema, rule, renderability, and standard-DH kinematic verification.
+- Natural-language compilation of ordered mixed 2–8 joint R/P serial robots.
+- One structured Environment revision after verification rejection.
+- Human-verified server fallback and a browser-local fallback for API outages.
+- Interactive Three.js robots synchronized with the DH table, local matrices, total
+  transform, joint frames, and end-effector position.
+- A prediction → manipulation → explanation → evidence-feedback learning flow driven by
+  `ActivitySpec.steps` rather than hard-coded UI stages.
+- Frontend/backend end-effector pose consistency checks to a tolerance of `1e-6`.
+- Idempotent interaction-event submission and SQLite persistence for lessons, traces,
+  and learner evidence.
+- Secret-free Agent traces with roles, models, latency, attempts, token counts, outputs,
+  and verification issue codes.
+- Direct validated JSON scene creation for custom standard-DH data.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Learner["Learner browser"] --> Nginx["Nginx on Alibaba Cloud ECS"]
+    Nginx -->|"/ and /assets"| Vite["Vite + React"]
+    Nginx -->|"/api and /health"| API["FastAPI on 127.0.0.1:8000"]
+    API --> Orchestrator["Learning Orchestrator"]
+    Orchestrator --> Pedagogy["Pedagogy Agent"]
+    Orchestrator --> Environment["Environment Agent"]
+    Pedagogy --> Qwen["Qwen API"]
+    Environment --> Qwen
+    Orchestrator --> Verification["Deterministic Verification"]
+    Verification -->|"one structured revision"| Environment
+    Verification --> Kinematics["Standard-DH kinematics"]
+    API --> SQLite["SQLite lessons, traces, events"]
+    API -->|"verified sceneSpec"| Vite
+    Vite --> Viewer["3D robot + DH + matrices + feedback"]
+```
+
+The detailed trust, failure-handling, renderer, and deployment boundaries are documented
+in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and
+[RENDERER_ARCHITECTURE.md](RENDERER_ARCHITECTURE.md).
+
+## Repository layout
 
 ```text
 robotics-learning-hackathon/
 ├── backend/
 │   ├── app/
-│   │   ├── main.py            # FastAPI 路由
-│   │   ├── storage.py         # SQLite Lesson、Trace 和事件持久化
-│   │   ├── schemas.py         # Pydantic 数据契约
-│   │   ├── kinematics.py      # 标准 DH 与正向运动学
-│   │   ├── validation.py      # 规则和运动学验证
-│   │   ├── agents.py          # Pedagogy/Environment 结构化 Agent
-│   │   ├── providers.py       # Qwen OpenAI-compatible Provider
-│   │   ├── qwen_client.py     # Provider 配置和连通性检查
-│   │   ├── orchestrator.py    # 验证、一次修正与 fallback 编排
-│   │   ├── feedback.py        # 基于学习证据的反馈
-│   │   └── templates.py       # 人工验证的 Canadarm 默认模板
+│   │   ├── agents.py          # Pedagogy and Environment contracts
+│   │   ├── orchestrator.py    # collaboration, revision, and fallback
+│   │   ├── validation.py      # deterministic verification
+│   │   ├── kinematics.py      # standard-DH forward kinematics
+│   │   ├── schemas.py         # strict Pydantic API contracts
+│   │   ├── storage.py         # SQLite persistence
+│   │   └── providers.py       # Qwen OpenAI-compatible provider
+│   ├── benchmarks/            # single-agent comparison
 │   └── tests/
 ├── frontend/
-│   ├── src/
-│   │   ├── App.tsx
-│   │   ├── components/
-│   │   │   ├── RobotScene.tsx
-│   │   │   └── MatrixPanel.tsx
-│   │   ├── renderer/
-│   │   │   └── sceneCompiler.ts # sceneSpec 到 Canadarm 预设的编译边界
-│   │   ├── api.ts
-│   │   ├── kinematics.ts
-│   │   └── defaultLesson.ts
-│   └── package.json
-├── mvp_doc.md
-├── RENDERER_ARCHITECTURE.md     # 渲染器技术设计与统一 JSON 输入规范
-└── README.md
+│   └── src/
+│       ├── App.tsx            # data-driven learning player
+│       ├── components/        # 3D robot and matrix UI
+│       ├── renderer/          # verified scene compiler
+│       └── kinematics.ts      # independent client calculation
+├── deploy/                    # ECS, systemd, and Nginx configuration
+├── docs/                      # submission, architecture, and benchmark evidence
+├── SUBMISSION.md
+└── RENDERER_ARCHITECTURE.md
 ```
 
-## 本地运行
+## Run locally
 
-要求：
+Requirements: Python 3.12+, [uv](https://docs.astral.sh/uv/), Node.js 20+, and
+npm 10+.
 
-- Python 3.12+
-- [uv](https://docs.astral.sh/uv/)
-- Node.js 20+
-- npm 10+
+### Backend
 
-### 1. 启动后端
-
-```powershell
+```bash
 cd backend
 uv sync --extra dev
+cp .env.example .env
+# Add an authorized QWEN_API_KEY to .env. Never commit this file.
 uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-API 文档位于 <http://127.0.0.1:8000/docs>，健康检查位于 <http://127.0.0.1:8000/health>。
+The example environment uses the current Alibaba Cloud Bailian China endpoint and also
+documents the optional international endpoint. Secrets remain server-side.
 
-### 2. 启动前端
+### Frontend
 
-打开另一个终端：
-
-```powershell
+```bash
 cd frontend
-npm install
+npm ci
 npm run dev -- --host=127.0.0.1
 ```
 
-访问 <http://127.0.0.1:5173>。
+Open <http://127.0.0.1:5173>. Vite proxies relative `/api` requests to the local
+backend. Set `VITE_AGENT_PROVIDER=template` in `frontend/.env` for deterministic
+development without model calls.
 
-前端开发服务器会把 `/api` 代理到 `127.0.0.1:8000`。如果后端没有启动，页面会自动使用本地验证活动，核心交互仍然可用。
+## Test and reproduce
 
-前端默认请求 `qwen` Provider。若需要无 API 消耗的确定性开发模式，在 `frontend/.env` 设置 `VITE_AGENT_PROVIDER=template`。
-
-## 验证
-
-后端：
-
-```powershell
+```bash
 cd backend
-uv run pytest
-```
+uv run pytest -p no:cacheprovider
+uv run python -m app.qwen_client
+uv run python -m benchmarks.compare_agent_society \
+  --output ../docs/AGENT_BASELINE_RESULTS.json
 
-前端：
-
-```powershell
-cd frontend
+cd ../frontend
+npm test
 npm run lint
 npm run build
 ```
 
-Qwen Cloud API 连通性：
+## API
 
-```powershell
-cd backend
-Copy-Item .env.example .env
-# 在 backend/.env 中填写 QWEN_API_KEY；不要提交或分享该文件
-uv run python -m app.qwen_client
-```
-
-`backend/.env.example` 默认展示当前使用的中国版阿里云百炼配置，并预留了可选国际端点。不要把任何真实 Key 提交到仓库或发送到前端。
-
-## 在线部署
-
-- Demo：<http://47.238.117.244>
-- 架构：Nginx `:80` → Vite 静态资源；`/api/*` → FastAPI `127.0.0.1:8000`
-- 数据：`/opt/axislab/data/axislab.db`
-- 可复现配置与操作说明：[`deploy/`](deploy/README.md)
-- 当前仅提供 HTTP；域名和 HTTPS 需要单独配置证书。
-
-## 核心 API
-
-| 方法 | 路径 | 作用 |
+| Method | Path | Purpose |
 |---|---|---|
-| `GET` | `/health` | 服务健康检查 |
-| `POST` | `/api/lessons` | 识别意图并返回模板活动或 Agent 生成的自定义 R/P `sceneSpec` |
-| `GET` | `/api/lessons/{id}/trace` | 获取该活动的完整、无密钥 Agent Trace |
-| `POST` | `/api/lessons/{id}/validate-state` | 复算关键关节状态并比较前后端误差 |
-| `POST` | `/api/lessons/{id}/events` | 幂等提交学生事件 |
-| `POST` | `/api/lessons/{id}/feedback` | 根据已记录证据生成反馈 |
+| `GET` | `/health` | Service and provider configuration health |
+| `POST` | `/api/lessons` | Create a template or Qwen-generated verified lesson |
+| `POST` | `/api/scenes` | Validate a complete custom standard-DH scene |
+| `GET` | `/api/lessons/{id}/trace` | Retrieve the secret-free Agent trace |
+| `POST` | `/api/lessons/{id}/validate-state` | Compare client and server kinematics |
+| `POST` | `/api/lessons/{id}/events` | Submit learner events idempotently |
+| `POST` | `/api/lessons/{id}/feedback` | Generate feedback from recorded evidence |
 
-## 数学约定
+## Mathematical convention
 
-渲染器的输入契约、视觉预设边界与扩展路径见 [RENDERER_ARCHITECTURE.md](RENDERER_ARCHITECTURE.md)。
-
-项目只支持 standard DH：
+AxisLab currently uses standard DH only:
 
 \[
 {}^{i-1}T_i = R_z(\theta_i)T_z(d_i)T_x(a_i)R_x(\alpha_i)
 \]
 
-- \(\theta_i\) 表示绕 \(z_{i-1}\) 旋转；
-- \(d_i\) 表示沿 \(z_{i-1}\) 平移；
-- 当前默认活动开放 Canadarm 的 \(d_1\) 与 \(\theta_2\)，并显示固定的 J3–J5 腕部链；教学用标准 DH 截面采用 \(a_2=3.85\,m\)、\(\alpha_1=90^\circ\)。
+- `theta_i` rotates about `z_(i-1)`.
+- `d_i` translates along `z_(i-1)`.
+- The default Canadarm activity exposes `d_1` and `theta_2`; the generic renderer covers
+  mixed serial R/P chains generated from validated JSON.
 
-## 当前工程边界
+## Alibaba Cloud deployment proof
 
-- Pedagogy 和 Environment 使用真实 Qwen Provider；Verification 始终是本地确定性代码；
-- Lesson、Agent Trace 和 Interaction Event 保存到 SQLite；
-- 支持 `canadarm_d1_vs_theta2`、`serial_2r1p`、`serial_3r1p`，以及自然语言指定的 2–8 关节混合 R/P 顺序；模型选择拓扑，可信代码生成变量、单位、范围和安全 DH 默认几何；
-- 完整自定义 DH 数值仍可通过 `/api/scenes` 提交；Agent 路径当前不会自由生成任意几何体；
-- Robotics Toolbox 交叉验证将在下一阶段接入；
-- 不执行任何由模型自由生成的代码。
+The backend runs as the `axislab-api` systemd service on Alibaba Cloud ECS. Uvicorn is
+private on `127.0.0.1:8000`; Nginx serves the Vite build and proxies same-origin API
+requests. SQLite data is stored at `/opt/axislab/data/axislab.db`.
 
-## 下一阶段
+- [FastAPI systemd unit](deploy/axislab-api.service)
+- [Nginx routing configuration](deploy/axislab-nginx.conf)
+- [Qwen provider implementation](backend/app/providers.py)
+- [Deployment evidence and verification](docs/ALIBABA_CLOUD_DEPLOYMENT.md)
 
-1. 加入 Robotics Toolbox 测试交叉验证；
-2. 完成固定问题集的单 Agent / 多 Agent 对照实验；
-3. 保存并展示明确标注的 recorded revision Trace；
-4. 为域名配置 HTTPS；
-5. 评估模板化 Manim 回顾，浏览器公式回顾已覆盖 MVP 演示需求。
+The demo intentionally uses the ECS public IP over HTTP. A domain and TLS certificate
+are deployment enhancements, not application dependencies.
+
+## Scope and safety boundaries
+
+- The Agent path chooses topology; trusted code owns geometry, units, limits, identifiers,
+  and renderable modules.
+- Full custom DH values are accepted only through the separately validated `/api/scenes`
+  contract.
+- AxisLab does not execute model-generated code or load arbitrary 3D assets.
+- Dynamics, inverse kinematics, collision simulation, and dynamic Manim generation are
+  outside this focused standard-DH learning submission.
+
+## License
+
+AxisLab is released under the [MIT License](LICENSE).

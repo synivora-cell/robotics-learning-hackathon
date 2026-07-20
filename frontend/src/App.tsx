@@ -17,6 +17,7 @@ import {
 import { BlockMath, InlineMath } from 'react-katex'
 import { createLesson, createScene, requestFeedback, submitEvents, validateState } from './api'
 import { MatrixPanel } from './components/MatrixPanel'
+import { detectCoordinateSystem, type CoordinateSystemKind } from './coordinateRouting'
 import { DEFAULT_LESSON, ONE_R_ONE_P_SCENE_JSON, THREE_R_ONE_P_LESSON, TWO_R_ONE_P_LESSON } from './defaultLesson'
 import { defaultJointValues, formatNumber, forwardKinematics } from './kinematics'
 import { compileScene } from './renderer/sceneCompiler'
@@ -33,6 +34,9 @@ type ConnectionState = 'local' | 'connected' | 'checking' | 'verified' | 'mismat
 
 const RobotScene = lazy(() =>
   import('./components/RobotScene').then((module) => ({ default: module.RobotScene })),
+)
+const CoordinateSystemLesson = lazy(() =>
+  import('./components/CoordinateSystemLesson').then((module) => ({ default: module.CoordinateSystemLesson })),
 )
 
 function variableOf(value: number | VariableSpec): VariableSpec | null {
@@ -129,6 +133,7 @@ export function App() {
   const [connection, setConnection] = useState<ConnectionState>('local')
   const [notice, setNotice] = useState('A verified local activity is loaded. Connect the API for client-server math verification.')
   const [recapPlaying, setRecapPlaying] = useState(false)
+  const [coordinateSystem, setCoordinateSystem] = useState<CoordinateSystemKind | null>(null)
 
   const sessionId = useRef(nowId('session'))
   const eventSequence = useRef(0)
@@ -186,6 +191,7 @@ export function App() {
   }
 
   function resetLearning(nextLesson: LessonResponse) {
+    setCoordinateSystem(null)
     const values = defaultJointValues(nextLesson.robotSpec)
     setLesson(nextLesson)
     setJointValues(values)
@@ -204,6 +210,13 @@ export function App() {
 
   async function handleCreateLesson() {
     if (question.trim().length < 3) return
+    const coordinateKind = detectCoordinateSystem(question)
+    if (coordinateKind) {
+      setCoordinateSystem(coordinateKind)
+      setConnection('connected')
+      setNotice(`Loaded the verified ${coordinateKind} coordinate visualization preset.`)
+      return
+    }
     setCreating(true)
     setNotice('Identifying the learning intent and verifying the activity…')
     try {
@@ -359,10 +372,10 @@ export function App() {
         </a>
         <div className="top-status">
           <span className={`status-pill ${connection}`}>
-            {connection === 'checking' ? <LoaderCircle size={14} className="spin" /> : connection === 'verified' ? <BadgeCheck size={14} /> : connection === 'mismatch' ? <CircleAlert size={14} /> : connection === 'local' ? <CloudOff size={14} /> : <Check size={14} />}
-            {connection === 'verified' ? 'Math verified' : connection === 'checking' ? 'Checking' : connection === 'mismatch' ? 'Mismatch' : connection === 'local' ? 'Local fallback' : 'API connected'}
+            {coordinateSystem ? <BadgeCheck size={14} /> : connection === 'checking' ? <LoaderCircle size={14} className="spin" /> : connection === 'verified' ? <BadgeCheck size={14} /> : connection === 'mismatch' ? <CircleAlert size={14} /> : connection === 'local' ? <CloudOff size={14} /> : <Check size={14} />}
+            {coordinateSystem ? 'Verified visual preset' : connection === 'verified' ? 'Math verified' : connection === 'checking' ? 'Checking' : connection === 'mismatch' ? 'Mismatch' : connection === 'local' ? 'Local fallback' : 'API connected'}
           </span>
-          <span className="convention-pill">STANDARD DH</span>
+          <span className="convention-pill">{coordinateSystem ? 'COORDINATE SYSTEMS' : 'STANDARD DH'}</span>
         </div>
       </header>
 
@@ -370,17 +383,17 @@ export function App() {
         <section className="hero-strip">
           <div>
             <span className="eyebrow">LEARNING OBJECTIVE</span>
-            <h1>See how <InlineMath math="\theta" /> and <InlineMath math="d" /> drive real motion</h1>
-            <p>{lesson.lessonSpec.learningGoal}</p>
+            <h1>{coordinateSystem ? `See how ${coordinateSystem} coordinates locate a point` : <>See how <InlineMath math="\theta" /> and <InlineMath math="d" /> drive real motion</>}</h1>
+            <p>{coordinateSystem ? 'Manipulate each coordinate and connect its algebraic definition to visible geometry.' : lesson.lessonSpec.learningGoal}</p>
           </div>
-          <div className="progress-wrap">
+          {!coordinateSystem && <div className="progress-wrap">
             <span>Learning progress</span>
             <strong>{Math.min(stage + 1, totalStages)} / {totalStages}</strong>
             <div className="progress-track"><i style={{ width: `${(Math.min(stage + 1, totalStages) / totalStages) * 100}%` }} /></div>
-          </div>
+          </div>}
         </section>
 
-        <details className="agent-trace-details">
+        {!coordinateSystem && <details className="agent-trace-details">
           <summary><BrainCircuit size={15} />View lesson generation and verification trace</summary>
           <section className="agent-rail" aria-label="Agent trace">
             {lesson.agentTrace.calls.map((call, index) => {
@@ -409,8 +422,13 @@ export function App() {
                       : 'TEMPLATE TRACE'}
             </div>
           </section>
-        </details>
+        </details>}
 
+        {coordinateSystem ? (
+          <Suspense fallback={<div className="coordinate-lesson panel scene-loading"><LoaderCircle className="spin" /><span>Loading coordinate visualizer…</span></div>}>
+            <CoordinateSystemLesson initialKind={coordinateSystem} onClose={() => setCoordinateSystem(null)} />
+          </Suspense>
+        ) : (
         <section className="workspace-grid">
           <aside className="learning-panel panel">
             <div className="question-box">
@@ -428,6 +446,9 @@ export function App() {
               <div className="prompt-examples" aria-label="Example questions">
                 <button type="button" onClick={() => setQuestion('Create a serial robot with one revolute joint followed by three prismatic joints, and explain how each joint affects the end-effector pose.')}>1R + 3P</button>
                 <button type="button" onClick={() => setQuestion('Compare the motion produced by revolute θ and prismatic d variables in standard DH notation.')}>Compare R / P</button>
+                <button type="button" onClick={() => setQuestion('Explain spherical coordinates with an interactive visualization.')}>Spherical</button>
+                <button type="button" onClick={() => setQuestion('Explain cylindrical coordinates with an interactive visualization.')}>Cylindrical</button>
+                <button type="button" onClick={() => setQuestion('Explain Cartesian coordinates with an interactive visualization.')}>Cartesian</button>
               </div>
               <details className="advanced-tools">
                 <summary>Advanced experiments and JSON tools</summary>
@@ -609,6 +630,7 @@ export function App() {
               />
           </aside>
         </section>
+        )}
       </main>
     </div>
   )

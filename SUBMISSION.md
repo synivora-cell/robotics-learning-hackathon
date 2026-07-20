@@ -26,6 +26,8 @@ lesson.
 - Strict Pydantic contracts; model-generated code is never executed.
 - Natural-language compilation of mixed 2–8 joint revolute/prismatic chains.
 - Browser 3D visualization synchronized with standard-DH forward kinematics.
+- Allow-listed Cartesian, cylindrical, and spherical coordinate-system explainers
+  selected directly from matching learner questions.
 - Ordered, idempotent interaction evidence and personalized feedback.
 - SQLite persistence for lessons, Agent traces, and interaction events.
 - Graceful local fallback when the API or model provider is unavailable.

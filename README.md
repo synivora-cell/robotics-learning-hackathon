@@ -71,6 +71,8 @@ See the [method and reproduction command](backend/benchmarks/README.md) and the
 - Human-verified server fallback and a browser-local fallback for API outages.
 - Interactive Three.js robots synchronized with the DH table, local matrices, total
   transform, joint frames, and end-effector position.
+- Prompt-routed Cartesian, cylindrical, and spherical coordinate visualizers with
+  interactive decomposition paths, conversion formulas, and singularity explanations.
 - A prediction → manipulation → explanation → evidence-feedback learning flow driven by
   `ActivitySpec.steps` rather than hard-coded UI stages.
 - Frontend/backend end-effector pose consistency checks to a tolerance of `1e-6`.

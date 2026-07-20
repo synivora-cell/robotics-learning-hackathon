@@ -42,6 +42,24 @@ const COPY: Record<CoordinateSystemKind, {
   },
 }
 
+const QUESTIONS: Record<CoordinateSystemKind, string[]> = {
+  cartesian: [
+    'If only x changes, what straight-line path does P follow?',
+    'Why can x, y, and z be adjusted independently?',
+    'Which signed distances place P in each octant?',
+  ],
+  cylindrical: [
+    'With ρ fixed, what curve does changing θ trace?',
+    'How does z move P without changing its xy projection?',
+    'Why is θ undefined when ρ = 0?',
+  ],
+  spherical: [
+    'With r fixed, on which surface must P remain?',
+    'How do β and γ move P in different directions?',
+    'Why is γ undefined at the north and south poles?',
+  ],
+}
+
 function arcPoints(radius: number, start: number, end: number, plane: 'xy' | 'inclination', azimuth = 0): Point[] {
   const count = 40
   return Array.from({ length: count + 1 }, (_, index) => {
@@ -154,56 +172,73 @@ export function CoordinateSystemLesson({ initialKind, onClose }: CoordinateSyste
   const copy = COPY[kind]
   const update = (key: string, value: number) => setValues((current) => ({ ...current, [key]: value }))
 
-  return <section className="coordinate-lesson panel" aria-label={`${copy.title} interactive lesson`}>
-    <header className="coordinate-header">
-      <div>
-        <span className="eyebrow">VERIFIED COORDINATE VISUALIZER</span>
-        <h2>{copy.title}</h2>
-        <p>{copy.subtitle}</p>
+  return <section className="workspace-grid coordinate-workspace" aria-label={`${copy.title} interactive lesson`}>
+    <aside className="learning-panel panel coordinate-learning-panel">
+      <div className="question-box">
+        <label>Coordinate-system library</label>
+        <nav className="coordinate-tabs" aria-label="Coordinate system">
+          {(['cartesian', 'cylindrical', 'spherical'] as CoordinateSystemKind[]).map((item) =>
+            <button type="button" key={item} className={kind === item ? 'active' : ''} onClick={() => setKind(item)}>{item}</button>,
+          )}
+        </nav>
+        <button type="button" className="secondary-button coordinate-return" onClick={onClose}>Ask another robotics question</button>
       </div>
-      <button type="button" className="secondary-button" onClick={onClose}>Return to robot lessons</button>
-    </header>
 
-    <nav className="coordinate-tabs" aria-label="Coordinate system">
-      {(['cartesian', 'cylindrical', 'spherical'] as CoordinateSystemKind[]).map((item) =>
-        <button type="button" key={item} className={kind === item ? 'active' : ''} onClick={() => setKind(item)}>{COPY[item].title}</button>,
-      )}
-    </nav>
+      <div className="task-card coordinate-question-card">
+        <span className="task-number">GUIDED INQUIRY</span>
+        <h2>Questions to investigate</h2>
+        <ol>{QUESTIONS[kind].map((question) => <li key={question}>{question}</li>)}</ol>
+      </div>
 
-    <div className="coordinate-grid">
+      <div className="coordinate-controls">
+        {kind === 'cartesian' && <>
+          <Slider label="x" value={values.x} min={-3.5} max={3.5} onChange={(value) => update('x', value)} />
+          <Slider label="y" value={values.y} min={-3.5} max={3.5} onChange={(value) => update('y', value)} />
+          <Slider label="z" value={values.z} min={-3.5} max={3.5} onChange={(value) => update('z', value)} />
+        </>}
+        {kind === 'cylindrical' && <>
+          <Slider label="ρ · radial distance" value={values.rho} min={0} max={3.5} onChange={(value) => update('rho', value)} />
+          <Slider label="θ · azimuth" value={values.theta} min={-180} max={180} step={1} unit="°" onChange={(value) => update('theta', value)} />
+          <Slider label="z · height" value={values.z} min={-3.5} max={3.5} onChange={(value) => update('z', value)} />
+        </>}
+        {kind === 'spherical' && <>
+          <Slider label="r · radius" value={values.r} min={.3} max={3.5} onChange={(value) => update('r', value)} />
+          <Slider label="β · inclination" value={values.beta} min={0} max={180} step={1} unit="°" onChange={(value) => update('beta', value)} />
+          <Slider label="γ · azimuth" value={values.gamma} min={-180} max={180} step={1} unit="°" onChange={(value) => update('gamma', value)} />
+        </>}
+      </div>
+      <div className="system-notice">Each preset is allow-listed and uses deterministic coordinate transforms.</div>
+    </aside>
+
+    <section className="visual-panel panel coordinate-visual-panel">
+      <div className="section-heading">
+        <div><span className="eyebrow">INTERACTIVE COORDINATE MODEL</span><h2>{copy.title}</h2></div>
+        <span className="focus-chip">LIVE</span>
+      </div>
       <div className="coordinate-viewer">
         <Canvas camera={{ position: [6.5, 6.5, 5.5], fov: 42 }}>
           <CoordinateScene kind={kind} values={values} />
         </Canvas>
         <span className="coordinate-view-hint">Drag to rotate · Scroll to zoom</span>
       </div>
-      <aside className="coordinate-explanation">
-        <div className="coordinate-controls">
-          {kind === 'cartesian' && <>
-            <Slider label="x" value={values.x} min={-3.5} max={3.5} onChange={(value) => update('x', value)} />
-            <Slider label="y" value={values.y} min={-3.5} max={3.5} onChange={(value) => update('y', value)} />
-            <Slider label="z" value={values.z} min={-3.5} max={3.5} onChange={(value) => update('z', value)} />
-          </>}
-          {kind === 'cylindrical' && <>
-            <Slider label="ρ · radial distance" value={values.rho} min={0} max={3.5} onChange={(value) => update('rho', value)} />
-            <Slider label="θ · azimuth" value={values.theta} min={-180} max={180} step={1} unit="°" onChange={(value) => update('theta', value)} />
-            <Slider label="z · height" value={values.z} min={-3.5} max={3.5} onChange={(value) => update('z', value)} />
-          </>}
-          {kind === 'spherical' && <>
-            <Slider label="r · radius" value={values.r} min={.3} max={3.5} onChange={(value) => update('r', value)} />
-            <Slider label="β · inclination" value={values.beta} min={0} max={180} step={1} unit="°" onChange={(value) => update('beta', value)} />
-            <Slider label="γ · azimuth" value={values.gamma} min={-180} max={180} step={1} unit="°" onChange={(value) => update('gamma', value)} />
-          </>}
-        </div>
+      <div className="observation-card"><span>OBSERVATION</span><p>{copy.subtitle}</p></div>
+    </section>
+
+    <aside className="math-panel panel coordinate-math-panel">
+      <section className="dh-section">
+        <div className="section-heading compact"><div><span className="eyebrow">COORDINATE TRANSFORM</span><h2>Forward and inverse maps</h2></div></div>
         <article className="coordinate-formula"><span>FORWARD MAP</span><strong>{copy.formula}</strong></article>
         <article className="coordinate-formula"><span>INVERSE MAP</span><strong>{copy.inverse}</strong></article>
+      </section>
+      <section className="matrix-section coordinate-explanation">
+        <div className="section-heading compact"><div><span className="eyebrow">GEOMETRIC MEANING</span><h2>How to read the model</h2></div></div>
         <article className="coordinate-insight"><span>KEY OBSERVATION</span><p>{copy.insight}</p></article>
         <ol className="coordinate-steps">
           <li>Change one slider and predict the path of P.</li>
           <li>Use the colored decomposition to identify each parameter's geometric role.</li>
           <li>Rotate the view and verify that coordinates stay tied to the fixed x, y, z frame.</li>
         </ol>
-      </aside>
-    </div>
+      </section>
+    </aside>
   </section>
 }

@@ -291,11 +291,11 @@ export function RobotScene(props: RobotSceneProps) {
     <div className="canadarm-viewer" aria-label={props.scene.kind === 'canadarm' ? '2026 Q5 Canadarm three-dimensional robot model' : 'JSON-defined standard DH serial robot model'}>
       <div className="canadarm-toolbar">
         <div className="canadarm-toolbar-actions">
-          <button type="button" onClick={() => setViewKey((key) => key + 1)}>重置视角</button>
-          <button type="button" aria-pressed={showAxes} onClick={() => setShowAxes((visible) => !visible)}>DH 坐标轴</button>
-          <button type="button" aria-pressed={showLabels} onClick={() => setShowLabels((visible) => !visible)}>标注</button>
+          <button type="button" onClick={() => setViewKey((key) => key + 1)}>Reset view</button>
+          <button type="button" aria-pressed={showAxes} onClick={() => setShowAxes((visible) => !visible)}>DH frames</button>
+          <button type="button" aria-pressed={showLabels} onClick={() => setShowLabels((visible) => !visible)}>Labels</button>
         </div>
-        <span>拖动旋转 · 滚轮缩放</span>
+        <span>Drag to rotate · Scroll to zoom</span>
       </div>
       <div className="scene-shell canadarm-stage">
         <Canvas key={viewKey} shadows camera={{ position: [9.5, 7.2, 14.5], fov: 38, near: 0.1, far: 100 }} gl={{ antialias: true }}>
@@ -322,7 +322,7 @@ export function RobotScene(props: RobotSceneProps) {
           </label>
         })}
       </div>}
-      <div className="canadarm-legend"><span><b>灰色</b> 连杆／关节</span><span><b className="x">红</b> x 轴</span><span><b className="z">蓝</b> z 轴／关节轴</span><span>{props.scene.kind === 'canadarm' ? '尺寸 A–E 与角度 α–δ 对应原始 Figure Q5' : '几何、坐标轴与控制器均从 JSON 的标准 DH 关节定义生成'}</span></div>
+      <div className="canadarm-legend"><span><b>Gray</b> links / joints</span><span><b className="x">Red</b> x axes</span><span><b className="z">Blue</b> z / joint axes</span><span>{props.scene.kind === 'canadarm' ? 'Dimensions A–E and angles α–δ correspond to the original Figure Q5' : 'Geometry, frames, and controls are generated from standard-DH joint definitions in JSON'}</span></div>
     </div>
   )
 }

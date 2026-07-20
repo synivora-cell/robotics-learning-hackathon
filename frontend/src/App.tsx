@@ -66,10 +66,10 @@ function parameterSymbol(meta: ParameterMeta): string {
 }
 
 function stepTitle(step: ActivityStep | null, meta: ParameterMeta | null): string {
-  if (!step) return '学习反馈'
-  if (step.type === 'explanation') return '解释你的观察'
-  const action = step.type === 'prediction' ? '预测' : '操作'
-  return `${action} ${meta ? parameterSymbol(meta) : '关节变量'}`
+  if (!step) return 'Learning feedback'
+  if (step.type === 'explanation') return 'Explain your observation'
+  const action = step.type === 'prediction' ? 'Predict' : 'Manipulate'
+  return `${action} ${meta ? parameterSymbol(meta) : 'joint variable'}`
 }
 
 function buildLocalFeedback(events: InteractionEvent[], lesson: LessonResponse): LearnerFeedback {
@@ -91,8 +91,8 @@ function buildLocalFeedback(events: InteractionEvent[], lesson: LessonResponse):
   const lower = explanation.toLowerCase()
   const needsRotation = lesson.robotSpec.joints.some((joint) => joint.type === 'revolute')
   const needsTranslation = lesson.robotSpec.joints.some((joint) => joint.type === 'prismatic')
-  const hasRotation = lower.includes('rotate') || lower.includes('rotation') || lower.includes('旋转')
-  const hasTranslation = lower.includes('translate') || lower.includes('translation') || lower.includes('平移')
+  const hasRotation = lower.includes('rotate') || lower.includes('rotation')
+  const hasTranslation = lower.includes('translate') || lower.includes('translation')
   const explanationMatches = (!needsRotation || hasRotation) && (!needsTranslation || hasTranslation)
   const allPredictionsCorrect = predictionEvents.length > 0 && correctPredictions === predictionEvents.length
   const allInteractionsCompleted = interactionTargets.every((parameterId) => changed.has(parameterId))
@@ -101,14 +101,14 @@ function buildLocalFeedback(events: InteractionEvent[], lesson: LessonResponse):
     mastery,
     summary:
       mastery === 'demonstrated'
-        ? `你已经把 ${lesson.robotSpec.name} 的关节类型、DH 变量和运动形式连接起来。`
-        : '你正在建立正确联系：θᵢ 绕 zᵢ₋₁ 旋转，dᵢ 沿 zᵢ₋₁ 平移。',
+        ? `You connected the joint types, DH variables, and motion of ${lesson.robotSpec.name}.`
+        : 'You are building the right connection: θᵢ rotates about zᵢ₋₁, while dᵢ translates along zᵢ₋₁.',
     evidence: [
-      `${predictionEvents.length} 次预测中答对 ${correctPredictions} 次。`,
-      explanationMatches ? '最终解释覆盖了当前机器人中的关节运动类型。' : '最终解释还需要说明关节的运动形式与对应轴。',
-      `已操作 ${interactionTargets.filter((parameterId) => changed.has(parameterId)).length} / ${interactionTargets.length} 个目标变量。`,
+      `${correctPredictions} of ${predictionEvents.length} predictions were correct.`,
+      explanationMatches ? 'Your final explanation covered every joint motion type in this robot.' : 'Your final explanation still needs to connect each motion type to its joint axis.',
+      `You manipulated ${interactionTargets.filter((parameterId) => changed.has(parameterId)).length} of ${interactionTargets.length} target variables.`,
     ],
-    nextStep: `逐个改变 ${lesson.robotSpec.name} 的关节变量，并观察它们如何影响后续坐标系和末端位姿。`,
+    nextStep: `Change each joint variable in ${lesson.robotSpec.name} and observe how it affects downstream frames and the end-effector pose.`,
   }
 }
 
@@ -127,7 +127,7 @@ export function App() {
   const [feedback, setFeedback] = useState<LearnerFeedback | null>(null)
   const [creating, setCreating] = useState(false)
   const [connection, setConnection] = useState<ConnectionState>('local')
-  const [notice, setNotice] = useState('已加载经过验证的本地活动。连接后端后可进行双端数学核验。')
+  const [notice, setNotice] = useState('A verified local activity is loaded. Connect the API for client-server math verification.')
   const [recapPlaying, setRecapPlaying] = useState(false)
 
   const sessionId = useRef(nowId('session'))
@@ -148,7 +148,7 @@ export function App() {
       id: step.id,
       title: stepTitle(step, parameterMeta(lesson.robotSpec, step.parameterId)),
     })),
-    { id: 'learning-feedback', title: '学习反馈' },
+    { id: 'learning-feedback', title: 'Learning feedback' },
   ]
   const kinematics = useMemo(
     () => forwardKinematics(lesson.robotSpec, jointValues),
@@ -205,22 +205,22 @@ export function App() {
   async function handleCreateLesson() {
     if (question.trim().length < 3) return
     setCreating(true)
-    setNotice('正在识别学习意图并验证活动…')
+    setNotice('Identifying the learning intent and verifying the activity…')
     try {
       const response = await createLesson(question.trim())
       resetLearning(response)
       setConnection('connected')
       setNotice(
         response.source === 'validated_fallback'
-          ? '问题超出支持范围或 Agent 调用失败，已安全回退到 Canadarm d₁ / θ₂ 活动。'
+          ? 'The question was unsupported or an Agent call failed. AxisLab safely loaded the verified Canadarm d₁ / θ₂ activity.'
           : response.source === 'generated_revised'
-            ? 'Environment Agent 的首次提案被拒绝，修正后已通过确定性验证。'
-            : '活动已通过 Schema、规则和运动学验证。',
+            ? 'The first Environment proposal was rejected; its structured revision passed deterministic verification.'
+            : 'The activity passed schema, rule, and kinematic verification.',
       )
     } catch {
       resetLearning(DEFAULT_LESSON)
       setConnection('local')
-      setNotice('后端暂不可用，已切换到本地验证活动；核心交互仍可完成。')
+      setNotice('The API is unavailable. AxisLab switched to the verified local activity, so the core lesson remains usable.')
     } finally {
       setCreating(false)
     }
@@ -231,10 +231,10 @@ export function App() {
     try {
       resetLearning(await createScene(JSON.parse(sceneJson)))
       setConnection('connected')
-      setNotice('JSON 场景已通过 Schema、DH 运动学和渲染契约验证。')
+      setNotice('The JSON scene passed schema, DH kinematic, and rendering-contract verification.')
     } catch (error) {
       setConnection('local')
-      setNotice(`JSON 场景未加载：${error instanceof Error ? error.message : '格式或后端错误'}`)
+      setNotice(`The JSON scene was not loaded: ${error instanceof Error ? error.message : 'invalid format or API error'}`)
     } finally {
       setCreating(false)
     }
@@ -273,12 +273,12 @@ export function App() {
       setConnection(result.valid ? 'verified' : 'mismatch')
       setNotice(
         result.valid
-          ? '前端与后端的末端位姿一致，误差低于 10⁻⁶。'
-          : '检测到前后端运动学结果不一致，请检查实现。',
+          ? 'Client and server end-effector poses match within 10⁻⁶.'
+          : 'Client and server kinematics do not match. Check the implementation.',
       )
     } catch {
       setConnection('local')
-      setNotice('后端核验暂不可用；当前由本地确定性引擎计算。')
+      setNotice('Server verification is unavailable; the local deterministic engine remains active.')
     }
   }
 
@@ -323,23 +323,23 @@ export function App() {
       return
     }
     setStage(feedbackStage)
-    setNotice('正在根据你的预测、操作和解释生成反馈…')
+    setNotice('Generating feedback from your predictions, manipulations, and explanation…')
     try {
       await submitEvents(lesson.lessonId, sessionId.current, finalEvents)
       const response = await requestFeedback(lesson.lessonId, sessionId.current)
       setFeedback(response)
       setConnection('connected')
-      setNotice('反馈只引用本次活动中实际记录的学习证据。')
+      setNotice('Feedback references only learning evidence recorded in this activity.')
     } catch {
       setFeedback(buildLocalFeedback(finalEvents, lesson))
       setConnection('local')
-      setNotice('使用本地规则生成反馈；连接后端后可启用服务端反馈。')
+      setNotice('Feedback was generated with local rules. Connect the API to enable server feedback.')
     }
   }
 
   function restartActivity() {
     resetLearning(lesson)
-    setNotice('活动已重置。先预测，再操作。')
+    setNotice('The activity has been reset. Predict first, then manipulate the robot.')
   }
 
   const activeInteractionDone = activeMeta
@@ -370,18 +370,18 @@ export function App() {
         <section className="hero-strip">
           <div>
             <span className="eyebrow">LEARNING OBJECTIVE</span>
-            <h1>看见 <InlineMath math="\theta" /> 与 <InlineMath math="d" /> 如何驱动真实运动</h1>
+            <h1>See how <InlineMath math="\theta" /> and <InlineMath math="d" /> drive real motion</h1>
             <p>{lesson.lessonSpec.learningGoal}</p>
           </div>
           <div className="progress-wrap">
-            <span>学习进度</span>
+            <span>Learning progress</span>
             <strong>{Math.min(stage + 1, totalStages)} / {totalStages}</strong>
             <div className="progress-track"><i style={{ width: `${(Math.min(stage + 1, totalStages) / totalStages) * 100}%` }} /></div>
           </div>
         </section>
 
         <details className="agent-trace-details">
-          <summary><BrainCircuit size={15} />查看课程生成与验证记录</summary>
+          <summary><BrainCircuit size={15} />View lesson generation and verification trace</summary>
           <section className="agent-rail" aria-label="Agent trace">
             {lesson.agentTrace.calls.map((call, index) => {
               const Icon = call.agent === 'pedagogy' ? BrainCircuit : call.agent === 'environment' ? Boxes : BadgeCheck
@@ -414,7 +414,7 @@ export function App() {
         <section className="workspace-grid">
           <aside className="learning-panel panel">
             <div className="question-box">
-              <label htmlFor="question">你的机器人学问题</label>
+              <label htmlFor="question">Your robotics question</label>
               <textarea
                 id="question"
                 rows={3}
@@ -423,29 +423,29 @@ export function App() {
               />
               <button className="primary-button" onClick={handleCreateLesson} disabled={creating || question.trim().length < 3}>
                 {creating ? <LoaderCircle className="spin" size={17} /> : <Sparkles size={17} />}
-                {creating ? '正在验证…' : '生成验证实验'}
+                {creating ? 'Verifying…' : 'Generate verified experiment'}
               </button>
-              <div className="prompt-examples" aria-label="问题示例">
-                <button type="button" onClick={() => setQuestion('请生成一个 1R+3P 串联机械臂，并解释每个关节如何影响末端位姿。')}>1R + 3P</button>
-                <button type="button" onClick={() => setQuestion('比较标准 DH 中旋转关节 θ 和移动关节 d 的运动差异。')}>比较 R / P</button>
+              <div className="prompt-examples" aria-label="Example questions">
+                <button type="button" onClick={() => setQuestion('Create a serial robot with one revolute joint followed by three prismatic joints, and explain how each joint affects the end-effector pose.')}>1R + 3P</button>
+                <button type="button" onClick={() => setQuestion('Compare the motion produced by revolute θ and prismatic d variables in standard DH notation.')}>Compare R / P</button>
               </div>
               <details className="advanced-tools">
-                <summary>高级实验与 JSON 工具</summary>
+                <summary>Advanced experiments and JSON tools</summary>
                 <div className="advanced-actions">
                   <button className="secondary-button" type="button" onClick={() => {
                     resetLearning(TWO_R_ONE_P_LESSON)
                     setConnection('local')
-                    setNotice('已加载本地验证的 2R+1P 串联机械臂示例。')
-                  }}>2R + 1P 示例</button>
+                    setNotice('Loaded the locally verified 2R+1P serial robot example.')
+                  }}>2R + 1P example</button>
                   <button className="secondary-button" type="button" onClick={() => {
                     resetLearning(THREE_R_ONE_P_LESSON)
                     setConnection('local')
-                    setNotice('已加载完全由 JSON/DH 参数生成的 3R+1P 串联机械臂。')
-                  }}>3R + 1P 示例</button>
+                    setNotice('Loaded the 3R+1P serial robot generated entirely from JSON/DH parameters.')
+                  }}>3R + 1P example</button>
                 </div>
-                <label htmlFor="scene-json">直接加载 Scene JSON</label>
+                <label htmlFor="scene-json">Load Scene JSON directly</label>
                 <textarea id="scene-json" rows={8} value={sceneJson} onChange={(event) => setSceneJson(event.target.value)} />
-                <button className="secondary-button" type="button" onClick={handleLoadSceneJson} disabled={creating}>从 JSON 生成机械臂</button>
+                <button className="secondary-button" type="button" onClick={handleLoadSceneJson} disabled={creating}>Generate robot from JSON</button>
               </details>
             </div>
 
@@ -463,12 +463,12 @@ export function App() {
 
               {activeStep?.type === 'prediction' && activeMeta && (
                 <div className="prediction-task">
-                  <p>{activeStep.instruction ?? `改变 ${parameterSymbol(activeMeta)} 时，机器人会发生什么？`}</p>
+                  <p>{activeStep.instruction ?? `What will happen when ${parameterSymbol(activeMeta)} changes?`}</p>
                   <div className="answer-options">
                     {[
-                      ['rotate', '绕关节轴旋转'],
-                      ['translate', '沿关节轴平移'],
-                      ['no_change', '不会发生变化'],
+                      ['rotate', 'Rotate about the joint axis'],
+                      ['translate', 'Translate along the joint axis'],
+                      ['no_change', 'No change'],
                     ].map(([value, label]) => (
                       <label className={prediction === value ? 'selected' : ''} key={value}>
                         <input type="radio" name="prediction" value={value} checked={prediction === value} onChange={() => setPrediction(value)} />
@@ -477,7 +477,7 @@ export function App() {
                     ))}
                   </div>
                   <button className="task-button" disabled={!prediction} onClick={submitPrediction}>
-                    锁定预测 <ChevronRight size={16} />
+                    Lock prediction <ChevronRight size={16} />
                   </button>
                 </div>
               )}
@@ -488,8 +488,8 @@ export function App() {
                   value={jointValues[activeMeta.spec.parameterId] ?? activeMeta.spec.default}
                   spec={activeMeta.spec}
                   hint={activeMeta.jointType === 'prismatic'
-                    ? `观察 ${parameterSymbol(activeMeta)} 如何沿 z${activeMeta.jointIndex} 平移后续关节链。`
-                    : `观察 ${parameterSymbol(activeMeta)} 如何绕 z${activeMeta.jointIndex} 旋转后续关节链。`}
+                    ? `Observe how ${parameterSymbol(activeMeta)} translates the downstream chain along z${activeMeta.jointIndex}.`
+                    : `Observe how ${parameterSymbol(activeMeta)} rotates the downstream chain about z${activeMeta.jointIndex}.`}
                   done={activeInteractionDone}
                   onChange={(value) => updateJoint(activeMeta.spec.parameterId, value)}
                   onCommit={() => commitInteraction(activeMeta.spec.parameterId, activeStep.id)}
@@ -499,16 +499,16 @@ export function App() {
 
               {activeStep?.type === 'explanation' && (
                 <div className="explanation-task">
-                  <p>{activeStep.prompt ?? '用自己的话解释关节变量、运动形式和对应轴。'}</p>
+                  <p>{activeStep.prompt ?? 'Explain the joint variable, motion type, and corresponding axis in your own words.'}</p>
                   <textarea
                     rows={6}
                     value={explanation}
                     onChange={(event) => setExplanation(event.target.value)}
-                    placeholder="请结合刚才的预测、操作和末端位姿变化作答。"
+                    placeholder="Use your predictions, manipulations, and observed end-effector changes as evidence."
                   />
-                  <div className="text-count">{explanation.trim().length} / 12 最少字符</div>
+                  <div className="text-count">{explanation.trim().length} / 12 minimum characters</div>
                   <button className="task-button" disabled={explanation.trim().length < 12} onClick={submitExplanation}>
-                    提交解释 <Send size={15} />
+                    Submit explanation <Send size={15} />
                   </button>
                 </div>
               )}
@@ -517,24 +517,24 @@ export function App() {
                 <div className="feedback-card">
                   {feedback ? (
                     <>
-                      <span className={`mastery ${feedback.mastery}`}>{feedback.mastery === 'demonstrated' ? '理解已展示' : '正在形成理解'}</span>
+                      <span className={`mastery ${feedback.mastery}`}>{feedback.mastery === 'demonstrated' ? 'Understanding demonstrated' : 'Understanding developing'}</span>
                       <p className="feedback-summary">{feedback.summary}</p>
                       <ul>{feedback.evidence.map((item) => <li key={item}>{item}</li>)}</ul>
-                      <div className="next-step"><Sparkles size={15} /><span><strong>下一步</strong>{feedback.nextStep}</span></div>
+                      <div className="next-step"><Sparkles size={15} /><span><strong>Next step</strong>{feedback.nextStep}</span></div>
                       <button className="secondary-button" onClick={() => setRecapPlaying((playing) => !playing)}>
-                        <Play size={15} />{recapPlaying ? '暂停公式回顾' : '播放公式回顾'}
+                        <Play size={15} />{recapPlaying ? 'Pause formula recap' : 'Play formula recap'}
                       </button>
                       {recapPlaying && (
                         <div className="formula-recap" aria-label="theta and d formula recap">
                           <strong>STANDARD DH · VISUAL RECAP</strong>
-                          <div className="recap-lane theta"><i /><span><InlineMath math="\theta_i" /> 绕 <InlineMath math="z_{i-1}" /> 旋转</span></div>
-                          <div className="recap-lane distance"><i /><span><InlineMath math="d_i" /> 沿 <InlineMath math="z_{i-1}" /> 平移</span></div>
+                          <div className="recap-lane theta"><i /><span><InlineMath math="\theta_i" /> rotates about <InlineMath math="z_{i-1}" /></span></div>
+                          <div className="recap-lane distance"><i /><span><InlineMath math="d_i" /> translates along <InlineMath math="z_{i-1}" /></span></div>
                         </div>
                       )}
-                      <button className="secondary-button" onClick={restartActivity}><RotateCcw size={15} />重新体验</button>
+                      <button className="secondary-button" onClick={restartActivity}><RotateCcw size={15} />Restart activity</button>
                     </>
                   ) : (
-                    <div className="feedback-loading"><LoaderCircle className="spin" /><p>正在分析本次学习证据…</p></div>
+                    <div className="feedback-loading"><LoaderCircle className="spin" /><p>Analyzing this activity's learning evidence…</p></div>
                   )}
                 </div>
               )}
@@ -556,7 +556,7 @@ export function App() {
                 {parameterSymbol(activeMeta)} · {activeMeta.jointType.toUpperCase()}
               </span>}
             </div>
-            <Suspense fallback={<div className="scene-shell scene-loading"><LoaderCircle className="spin" /><span>正在加载 3D 场景…</span></div>}>
+            <Suspense fallback={<div className="scene-shell scene-loading"><LoaderCircle className="spin" /><span>Loading 3D scene…</span></div>}>
               <RobotScene
                 scene={compiledScene}
                 jointValues={jointValues}
@@ -571,12 +571,12 @@ export function App() {
               <span className="pose-label">END-EFFECTOR POSITION</span>
             </div>
             <div className="observation-card">
-              <span>观察提示</span>
+              <span>Observation</span>
               <p>{activeMeta
                 ? activeMeta.jointType === 'revolute'
-                  ? `${parameterSymbol(activeMeta)} 绕 z${activeMeta.jointIndex} 旋转，并影响其后的所有连杆。`
-                  : `${parameterSymbol(activeMeta)} 沿 z${activeMeta.jointIndex} 平移，后续关节链会随之移动。`
-                : '观察每个关节变量如何改变后续坐标系与末端位姿。'}</p>
+                  ? `${parameterSymbol(activeMeta)} rotates about z${activeMeta.jointIndex} and affects every downstream link.`
+                  : `${parameterSymbol(activeMeta)} translates along z${activeMeta.jointIndex}, carrying the downstream chain with it.`
+                : 'Observe how each joint variable changes downstream frames and the end-effector pose.'}</p>
             </div>
           </section>
 
@@ -585,7 +585,7 @@ export function App() {
               <div className="section-heading compact">
                 <div>
                   <span className="eyebrow">STANDARD DH</span>
-                  <h2>参数表</h2>
+                  <h2>Parameter table</h2>
                 </div>
                 <span className="unit-note">rad · m</span>
               </div>
@@ -662,7 +662,7 @@ function ParameterTask({ symbol, value, spec, hint, done, onChange, onCommit, on
       />
       <div className="range-labels"><span>{spec.min.toFixed(2)}</span><span>{spec.max.toFixed(2)}</span></div>
       <button className="task-button" disabled={!done} onClick={onContinue}>
-        记录观察 <ChevronRight size={16} />
+        Record observation <ChevronRight size={16} />
       </button>
     </div>
   )

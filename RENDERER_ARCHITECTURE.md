@@ -1,30 +1,36 @@
-# Robotics Scene Renderer 技术文档
+# Robotics Scene Renderer Architecture
 
-## 目标
+## Purpose
 
-渲染器将受验证的教学场景 JSON 转换为可操作的机器人学可视化。它服务于两类输入：
+The renderer converts a verified teaching-scene JSON document into an
+interactive robotics visualization. It supports two input paths:
 
-1. **题目驱动**：Agent 从题干、DH 表或题图提取关节、符号和约束；
-2. **概念驱动**：Agent 从白名单教学模板选择最小、清晰的示例机器人。
+1. **Problem-driven:** Agents extract joints, symbols, and constraints from a
+   question, DH table, or problem figure.
+2. **Concept-driven:** Agents select the smallest clear example robot from an
+   allow-listed teaching-template catalog.
 
-渲染器不执行 Agent 生成的代码，也不接受未验证的任意三维资源。
+The renderer never executes Agent-generated code and never accepts unverified
+arbitrary 3D assets.
 
-## 数据流
+## Data flow
 
 ```text
-用户问题
-  → Pedagogy Agent（目标、误区、专题）
-  → Environment Agent（预设与场景配置）
-  → Verification（Schema、规则、运动学、可渲染性）
+Learner question
+  → Pedagogy Agent (goal, misconceptions, topic)
+  → Environment Agent (preset and scene configuration)
+  → Verification (schema, rules, kinematics, renderability)
   → RoboticsSceneSpec
   → Scene Compiler
   → preset + kinematic model + overlays
   → React Three Fiber Renderer
 ```
 
-## 统一契约
+## Unified contract
 
-最终响应包含已有的 `lessonSpec`、`robotSpec`、`activitySpec`，以及新增的 `sceneSpec`。前者分别承担教学、运动学和步骤职责；`sceneSpec` 是渲染器唯一的入口。
+The final API response contains `lessonSpec`, `robotSpec`, `activitySpec`, and
+`sceneSpec`. The first three define pedagogy, kinematics, and activity steps.
+`sceneSpec` is the renderer's only entry point.
 
 ```json
 {
@@ -41,59 +47,84 @@
 }
 ```
 
-## 责任边界
+## Responsibility boundaries
 
-| 层 | 责任 | 禁止事项 |
+| Layer | Responsibility | Must not do |
 |---|---|---|
-| `visualPreset` | 材质、镜头、灯光、模块尺寸、标签与末端执行器 | 影响数学计算 |
-| `robot` | 关节类型、DH 参数、关节范围与状态 | 注入渲染代码 |
-| `lesson` | 专题、可操作变量、叠加层、活动模板 | 开放未验证变量 |
-| Compiler | 将 DH/关节链解析为渲染器状态 | 推测题目中缺失的轴或尺寸 |
-| Renderer | 渲染预设和组件，响应状态变化 | 执行字符串表达式或任意脚本 |
+| `visualPreset` | Materials, camera, lighting, module dimensions, labels, and end effector | Affect mathematical computation |
+| `robot` | Joint types, DH parameters, limits, and state | Inject rendering code |
+| `lesson` | Topic, editable variables, overlays, and activity template | Expose unverified variables |
+| Compiler | Convert the DH joint chain into renderer state | Guess missing axes or dimensions |
+| Renderer | Render allow-listed presets and react to state changes | Evaluate string expressions or arbitrary scripts |
 
-## 内部范式
+## Internal representation
 
-`standard_dh` 是串联机械臂的输入适配器，不是渲染器唯一的内部模型。编译后应得到：
+`standard_dh` is an input adapter for serial manipulators, not the renderer's
+only possible internal model. Compilation produces:
 
 ```text
 Kinematic Tree + Frame Graph + Runtime State
 ```
 
-后续可增加：
+Future adapters may include:
 
-- `joint_chain`：直接提供关节轴与相对位姿；
-- `mobile_base`：差速、阿克曼等底盘；
-- `sensors`：相机、LiDAR、力传感器；
-- `environment`：物体、目标位姿、障碍物。
+- `joint_chain`: explicit joint axes and relative poses;
+- `mobile_base`: differential-drive and Ackermann platforms;
+- `sensors`: cameras, LiDAR, and force sensors;
+- `environment`: objects, target poses, and obstacles.
 
-## 预设与模块
+## Presets and reusable modules
 
-预设是白名单注册项。`canadarm_q5` 固定提供 bulkhead、1P+4R 结构外观、gripper、工程图标签、等距相机和可穿透 DH 箭头。`dh_chain` 是通用标准-DH 串联臂：它遍历 JSON 的关节表和正向运动学结果，自动生成关节、连杆、DH 坐标轴、标签与变量控制器。它们读取关节状态和教学叠加层，但不读取任意代码。
+Presets are allow-listed registry entries. `canadarm_q5` provides a fixed
+bulkhead, a 1P+4R visual structure, gripper, engineering-diagram labels,
+isometric camera, and always-visible DH arrows. `dh_chain` is the generic
+standard-DH serial-arm preset. It iterates over the JSON joint table and forward
+kinematics results to create joints, links, DH frames, labels, and variable
+controls. Both presets consume joint state and verified overlays, never code.
 
-可复用模块包括：
+Reusable modules include:
 
-- `PrismaticJoint` / `RevoluteJoint`；
-- `LinkSegment`；
-- `EndEffector`；
-- `FrameAxes`（红色 x、蓝色 z、箭头、始终可见）；
-- `DimensionLabel`；
-- `Trajectory`、`VectorArrow`、`TargetPose`（后续专题）。
+- `PrismaticJoint` and `RevoluteJoint`;
+- `LinkSegment`;
+- `EndEffector`;
+- `FrameAxes` with red x and blue z arrows;
+- `DimensionLabel`;
+- future `Trajectory`, `VectorArrow`, and `TargetPose` modules.
 
-### `dh_chain` 圆柱关节连接规则
+### Cylindrical connection rules for `dh_chain`
 
-通用 `dh_chain` 预设使用固定规格的圆柱关节，不隐含球形关节、万向节或任意转接件。每根直连杆相对于它连接的每一个圆柱轴只能是下列两种方向：
+The generic preset uses fixed cylindrical joints. It does not imply spherical
+joints, universal joints, or arbitrary adapters. Every straight link must have
+one of two orientations relative to each cylinder axis it touches:
 
-- **端面连接**：连杆方向平行于圆柱轴；
-- **侧面连接**：连杆方向垂直于圆柱轴。
+- **End-face connection:** link direction parallel to the cylinder axis.
+- **Side connection:** link direction perpendicular to the cylinder axis.
 
-其他夹角均为不可渲染结构。对于标准 DH 的单段变换，若 `a ≠ 0` 且 `d ≠ 0`，中心到中心的直线同时含有径向与轴向分量，因此是斜线，必须被拒绝；不能通过拉伸、移动或斜贴圆柱来伪造连接。若为纯 `d` 段，`alpha` 还必须使下一个圆柱轴与连杆平行或垂直（`alpha = k·π/2`）。
+Every other angle is unrenderable. For one standard-DH segment, nonzero `a` and
+nonzero `d` create a center-to-center line with both radial and axial components.
+That oblique link must be rejected; stretching or tilting a cylinder would
+misrepresent the mechanism. For a pure `d` segment, `alpha` must also make the
+next cylinder axis parallel or perpendicular to the link (`alpha = k·π/2`).
 
-后端会在 JSON 场景创建时返回 `OBLIQUE_CYLINDRICAL_LINK` 或 `UNSUPPORTED_CAP_ALIGNMENT`；前端作为第二道防线不绘制无效连杆，并标出 `INVALID LINK`。需要任意 `alpha`、同时存在 `a`/`d` 偏移或复杂腕部时，JSON 必须显式选择未来的 `adapter`/`universal_joint` 模块，而不是套用 `dh_chain` 的纯圆柱规则。
+The backend returns `OBLIQUE_CYLINDRICAL_LINK` or
+`UNSUPPORTED_CAP_ALIGNMENT` during JSON scene creation. As a second defense,
+the frontend does not draw an invalid link and marks it `INVALID LINK`. A scene
+with arbitrary `alpha`, simultaneous `a` and `d` offsets, or a complex wrist
+must explicitly select a future `adapter` or `universal_joint` module instead
+of misusing the pure-cylinder `dh_chain` preset.
 
-## 符号题目
+## Symbolic problems
 
-题目中的 `A`、`B`、`theta_1` 等必须保留为符号。视觉预设可使用固定的教学显示比例，但不能把显示比例当作题目给定的物理数值。缺少题图、轴方向或 DH 表时，场景必须标记 `unresolved` 或退回概念模板，而不能猜测为“题目原构型”。
+Symbols such as `A`, `B`, and `theta_1` must remain symbolic. A visual preset may
+use a fixed teaching scale, but that scale must never be presented as a physical
+value supplied by the problem. When a problem figure, axis direction, or DH
+table is missing, the scene must be marked `unresolved` or fall back to a
+concept template instead of guessing the original mechanism.
 
-## 当前落地范围
+## Current implementation
 
-本次实现把 Canadarm P0 从直接传递 `d1/theta2` 改为消费 `RoboticsSceneSpec`，并在 API 响应中提供 `sceneSpec`。当前注册 `canadarm_q5` 和通用 `dh_chain` 两个预设；2R+1P、3R+1P 等普通串联臂共享同一 `dh_chain` 渲染路径。
+The current implementation changed the Canadarm P0 path from passing raw
+`d1/theta2` values to consuming a complete `RoboticsSceneSpec`. The API now
+returns `sceneSpec`. Two presets are registered: `canadarm_q5` and the generic
+`dh_chain`. Ordinary 2R+1P, 3R+1P, and other mixed serial manipulators share the
+same `dh_chain` rendering path.

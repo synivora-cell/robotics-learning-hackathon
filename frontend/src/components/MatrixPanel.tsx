@@ -50,11 +50,11 @@ export function MatrixPanel({ local, total, joints, activeParameterId }: MatrixP
       <div className="section-heading compact">
         <div>
           <span className="eyebrow">LIVE KINEMATICS</span>
-          <h2>变换矩阵</h2>
+          <h2>Transformation matrices</h2>
         </div>
         <div className="matrix-key">
-          <span><i className="key direct" />直接依赖</span>
-          <span><i className="key propagated" />传播影响</span>
+          <span><i className="key direct" />Direct dependency</span>
+          <span><i className="key propagated" />Propagated effect</span>
         </div>
       </div>
       <div className="formula-card">
@@ -77,12 +77,12 @@ export function MatrixPanel({ local, total, joints, activeParameterId }: MatrixP
       <article className="matrix-card total">
         <header>
           <strong>{`T₀${local.length}`}</strong>
-          <span>末端总变换</span>
+          <span>Total end-effector transform</span>
         </header>
         <NumericMatrix matrix={total} mode={activeIndex >= 0 ? 'propagated' : 'none'} />
       </article>
       <details className="exact-matrix">
-        <summary>KaTeX 数值矩阵</summary>
+        <summary>KaTeX numeric matrix</summary>
         <BlockMath math={matrixToKatex(total)} />
       </details>
     </section>

@@ -235,6 +235,47 @@ textarea:focus { border-color: #7890e7; background: white; box-shadow: 0 0 0 3px
 .coordinate-point-label, .coordinate-axis { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 999px; color: #fff; background: #7c3aed; font: 800 12px/1 "Segoe UI", sans-serif; }
 .coordinate-axis { min-width: 18px; height: 18px; font-size: 10px; }
 .coordinate-axis.x { background: #ef4444; }.coordinate-axis.y { background: #22c55e; }.coordinate-axis.z { background: #3b82f6; }
+
+/* Fluid type keeps the information panels readable from laptops to 4K displays. */
+.question-box label, .canadarm-toolbar, .canadarm-legend, .system-notice,
+.coordinate-control > span, .coordinate-question-card ol, .coordinate-insight p {
+  font-size: clamp(11px, .68vw, 14px);
+}
+textarea, .task-card p, .feedback-card li, .next-step, .coordinate-steps {
+  font-size: clamp(12px, .74vw, 15px);
+}
+.primary-button, .task-button, .secondary-button, .prompt-examples button,
+.advanced-tools > summary, .canadarm-toolbar button {
+  font-size: clamp(10px, .64vw, 13px);
+}
+.eyebrow, .task-number, .unit-note, .pose-strip .pose-label,
+.coordinate-formula span, .coordinate-insight span {
+  font-size: clamp(9px, .56vw, 12px);
+}
+.dh-row { font-size: clamp(10px, .61vw, 13px); }
+.dh-row.header { font-size: clamp(9px, .52vw, 11px); }
+.dh-row small { font-size: clamp(8px, .48vw, 10px); }
+.matrix-key, .matrix-card header span { font-size: clamp(8px, .48vw, 10px); }
+.matrix-card header strong { font-size: clamp(12px, .75vw, 16px); }
+.numeric-matrix span { font-size: clamp(8px, .49vw, 10px); }
+.axis-rule .katex, .formula-card .katex, .exact-matrix .katex { font-size: clamp(.76em, .9vw, .92em); }
+.coordinate-formula strong { font-size: clamp(13px, .78vw, 16px); }
+.section-heading h2 { font-size: clamp(20px, 1.25vw, 27px); }
+.task-card h2 { font-size: clamp(22px, 1.35vw, 29px); }
+
+@media (min-width: 1500px) {
+  .hero-strip { padding-inline: clamp(32px, 2vw, 52px); }
+  .agent-trace-details { margin-inline: clamp(32px, 2vw, 52px); }
+  .workspace-grid {
+    padding-inline: clamp(32px, 2vw, 52px);
+    grid-template-columns: minmax(350px, .88fr) minmax(650px, 1.5fr) minmax(460px, 1.12fr);
+    gap: clamp(14px, .8vw, 20px);
+  }
+  .learning-panel, .visual-panel { padding: clamp(18px, 1.15vw, 26px); }
+  .dh-section, .matrix-section { padding: clamp(18px, 1.1vw, 25px); }
+  .task-card { padding: clamp(18px, 1.1vw, 25px); }
+  .coordinate-control { padding: 11px 12px; }
+}
 .spin { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
